@@ -1,0 +1,19 @@
+{
+  "id": "modo-comments",
+  "name": "Modo Comments",
+  "version": "1.0.0",
+  "author": "multicolor-rgb",
+  "author_url": "https://ko-fi.com/multicolorplugins",
+  "plugin_url": "https://github.com/ModoCMS-Plugins/plugin-modo-comments",
+  "donate_url": "https://ko-fi.com/multicolorplugins",
+  "entry": "modo-comments.php",
+  "license": "MIT",
+  "description": "Komentarze do wpisów i stron: odpowiedzi w wątkach, moderacja, captcha, powiadomienia e-mail, antyspam i narzędzia prywatności.",
+  "description_en": "Comments for posts and pages: threaded replies, moderation, captcha, e-mail notifications, anti-spam and privacy tools.",
+  "languages": ["pl", "en"],
+  "tags": ["comments", "moderation", "captcha", "spam", "discussion"],
+  "requires": {
+    "php": ">=8.0",
+    "modo": ">=3.0"
+  }
+}

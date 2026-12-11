@@ -1,0 +1,20 @@
+# Changelog
+
+## 1.0.0
+
+- Pierwsze wydanie.
+- Struktura zgodna z Modo: jeden plik `modo-comments.php` + katalog `assets/`.
+- Komentarze gości i zalogowanych użytkowników.
+- Odpowiedzi w wątkach z konfigurowalną głębokością.
+- Moderacja: pending / approved / spam / trash.
+- Panel moderacji z filtrami, wyszukiwaniem, akcjami zbiorczymi, edycją,
+  odpowiedziami i eksportem CSV.
+- Widget na dashboardzie i panel komentarzy w edytorze wpisu.
+- Captcha: wbudowane pytanie, hCaptcha, reCAPTCHA v2/v3, Cloudflare Turnstile.
+- Honeypot, pułapka czasowa, limity zapytań, wykrywanie duplikatów, limit linków,
+  lista blokowanych słów.
+- Powiadomienia e-mail: administrator, zatwierdzenie, odpowiedź, zgłoszenie.
+- Podpisane linki moderacyjne i wypisania z powiadomień.
+- Prywatność: tryby IP, retencja, usuwanie po e-mailu, czyszczenie danych.
+- Pełne tłumaczenia PL/EN.
+- Kompatybilność z podkatalogiem instalacji i trybem multilingual.

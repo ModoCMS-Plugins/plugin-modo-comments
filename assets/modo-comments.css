@@ -1,0 +1,440 @@
+/* Modo Comments - frontend styles (no external dependencies) */
+
+.modo-comments {
+    --mcmt-accent: var(--primary, #2563eb);
+    --mcmt-accent-contrast: #ffffff;
+    --mcmt-border: rgba(127, 127, 127, 0.28);
+    --mcmt-border-strong: rgba(127, 127, 127, 0.45);
+    --mcmt-muted: rgba(127, 127, 127, 0.95);
+    --mcmt-surface: rgba(127, 127, 127, 0.055);
+    --mcmt-danger: #dc2626;
+    --mcmt-success: #16a34a;
+    --mcmt-radius: 10px;
+    margin: 2.5rem 0 0;
+    color: inherit;
+    font: inherit;
+    line-height: 1.6;
+}
+
+.modo-comments *,
+.modo-comments *::before,
+.modo-comments *::after {
+    box-sizing: border-box;
+}
+
+.modo-comments__header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.modo-comments__title {
+    margin: 0;
+    font-size: 1.35rem;
+    line-height: 1.3;
+    font-weight: 700;
+}
+
+.modo-comments__count {
+    display: inline-block;
+    margin-left: 0.35rem;
+    font-size: 0.8em;
+    font-weight: 600;
+    color: var(--mcmt-muted);
+}
+
+.modo-comments__flash {
+    margin: 0 0 1.25rem;
+    padding: 0.8rem 1rem;
+    border: 1px solid var(--mcmt-border);
+    border-left: 3px solid var(--mcmt-accent);
+    border-radius: var(--mcmt-radius);
+    background: var(--mcmt-surface);
+}
+
+.modo-comments__flash--error {
+    border-left-color: var(--mcmt-danger);
+}
+
+.modo-comments__flash--success {
+    border-left-color: var(--mcmt-success);
+}
+
+.modo-comments__empty,
+.modo-comments__closed,
+.modo-comments__login {
+    padding: 0.9rem 1rem;
+    border: 1px dashed var(--mcmt-border);
+    border-radius: var(--mcmt-radius);
+    color: var(--mcmt-muted);
+}
+
+.modo-comments__list,
+.modo-comments__children {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.modo-comments__children {
+    margin: 1rem 0 0 2.6rem;
+    padding-left: 1rem;
+    border-left: 1px solid var(--mcmt-border);
+}
+
+.modo-comments__item + .modo-comments__item {
+    margin-top: 1.1rem;
+}
+
+.modo-comments__body {
+    display: flex;
+    gap: 0.85rem;
+    align-items: flex-start;
+}
+
+.modo-comments__avatar {
+    flex: 0 0 auto;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    overflow: hidden;
+    margin-top: 0.1rem;
+}
+
+.modo-comments__avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.modo-comments__avatar span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.modo-comments__main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.modo-comments__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.45rem 0.65rem;
+    margin-bottom: 0.25rem;
+}
+
+.modo-comments__author {
+    font-weight: 700;
+    color: inherit;
+    text-decoration: none;
+}
+
+a.modo-comments__author:hover {
+    color: var(--mcmt-accent);
+}
+
+.modo-comments__date,
+.modo-comments__permalink {
+    font-size: 0.8rem;
+    color: var(--mcmt-muted);
+    text-decoration: none;
+}
+
+.modo-comments__content {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.modo-comments__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 0.45rem;
+    font-size: 0.82rem;
+}
+
+.modo-comments__actions a {
+    color: var(--mcmt-muted);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.modo-comments__actions a:hover {
+    color: var(--mcmt-accent);
+}
+
+.modo-comments__report:hover {
+    color: var(--mcmt-danger) !important;
+}
+
+.modo-comments__pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 1.75rem 0 0;
+}
+
+.modo-comments__page {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2rem;
+    padding: 0.35rem 0.55rem;
+    border: 1px solid var(--mcmt-border);
+    border-radius: 7px;
+    color: inherit;
+    text-decoration: none;
+    font-size: 0.85rem;
+}
+
+.modo-comments__page:hover,
+.modo-comments__page.is-current {
+    border-color: var(--mcmt-accent);
+    color: var(--mcmt-accent);
+}
+
+.modo-comments__page.is-current {
+    background: var(--mcmt-accent);
+    color: var(--mcmt-accent-contrast);
+}
+
+.modo-comments__page-gap {
+    padding: 0 0.25rem;
+    color: var(--mcmt-muted);
+}
+
+.modo-comments__respond {
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--mcmt-border);
+}
+
+.modo-comments__replying {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    margin-bottom: 0.9rem;
+    padding: 0.65rem 0.85rem;
+    border: 1px solid var(--mcmt-border);
+    border-radius: var(--mcmt-radius);
+    background: var(--mcmt-surface);
+    font-size: 0.9rem;
+}
+
+.modo-comments__replying a {
+    color: var(--mcmt-danger);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.modo-comments__form {
+    display: block;
+}
+
+.modo-comments__row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.modo-comments__field {
+    margin-bottom: 1rem;
+}
+
+.modo-comments__label {
+    display: block;
+    margin-bottom: 0.3rem;
+    font-size: 0.86rem;
+    font-weight: 700;
+}
+
+.modo-comments__req {
+    color: var(--mcmt-danger);
+}
+
+.modo-comments__input {
+    display: block;
+    width: 100%;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid var(--mcmt-border-strong);
+    border-radius: 8px;
+    background: var(--mcmt-surface);
+    color: inherit;
+    font: inherit;
+    line-height: 1.5;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.modo-comments__input:focus {
+    border-color: var(--mcmt-accent);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+}
+
+.modo-comments__input.is-invalid {
+    border-color: var(--mcmt-danger);
+}
+
+.modo-comments__textarea {
+    min-height: 7.5rem;
+    resize: vertical;
+}
+
+.modo-comments__hint,
+.modo-comments__counter {
+    margin-top: 0.3rem;
+    font-size: 0.76rem;
+    color: var(--mcmt-muted);
+}
+
+.modo-comments__counter {
+    text-align: right;
+}
+
+.modo-comments__error {
+    margin-top: 0.35rem;
+    font-size: 0.8rem;
+    color: var(--mcmt-danger);
+}
+
+.modo-comments__error--form {
+    margin-bottom: 1rem;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid rgba(220, 38, 38, 0.35);
+    border-radius: 8px;
+    background: rgba(220, 38, 38, 0.08);
+}
+
+.modo-comments__check {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin-bottom: 0.65rem;
+    font-size: 0.88rem;
+    cursor: pointer;
+}
+
+.modo-comments__check input {
+    margin-top: 0.25rem;
+    accent-color: var(--mcmt-accent);
+}
+
+.modo-comments__signed-in {
+    margin: 0 0 1rem;
+    font-size: 0.9rem;
+    color: var(--mcmt-muted);
+}
+
+.modo-comments__captcha {
+    margin: 0.5rem 0 1rem;
+    min-height: 1px;
+}
+
+.modo-comments__captcha--own {
+    max-width: 320px;
+}
+
+.modo-comments__hp {
+    position: absolute !important;
+    left: -9999px !important;
+    width: 1px !important;
+    height: 1px !important;
+    overflow: hidden !important;
+}
+
+.modo-comments__submit-row {
+    margin-top: 1rem;
+}
+
+.modo-comments__submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.7rem 1.25rem;
+    border: 0;
+    border-radius: 8px;
+    background: var(--mcmt-accent);
+    color: var(--mcmt-accent-contrast);
+    font: inherit;
+    font-size: 0.92rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.modo-comments__submit:hover {
+    opacity: 0.92;
+}
+
+.modo-comments__submit:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.modo-comments-recent {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.modo-comments-recent__item {
+    padding: 0.55rem 0;
+    border-bottom: 1px solid var(--mcmt-border, rgba(127, 127, 127, 0.28));
+}
+
+.modo-comments-recent__item:last-child {
+    border-bottom: 0;
+}
+
+.modo-comments-recent__link {
+    display: block;
+    color: inherit;
+    font-size: 0.9rem;
+    text-decoration: none;
+}
+
+.modo-comments-recent__link:hover {
+    color: var(--primary, #2563eb);
+}
+
+.modo-comments-recent__meta {
+    display: block;
+    margin-top: 0.15rem;
+    font-size: 0.75rem;
+    color: var(--mcmt-muted, rgba(127, 127, 127, 0.95));
+}
+
+@media (max-width: 640px) {
+    .modo-comments__row {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    .modo-comments__children {
+        margin-left: 1rem;
+        padding-left: 0.75rem;
+    }
+
+    .modo-comments__avatar {
+        width: 30px;
+        height: 30px;
+    }
+
+    .modo-comments__title {
+        font-size: 1.15rem;
+    }
+}
