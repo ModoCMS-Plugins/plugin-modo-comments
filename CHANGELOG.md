@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0
+
+- Opcjonalna akceptacja polityki prywatności przed dodaniem komentarza.
+- Link do polityki, własna etykieta (`{policy}`), wersja polityki.
+- Zapis akceptacji przy komentarzu (`privacy_accepted`, `privacy_version`,
+  `privacy_accepted_at`), widoczny w moderacji i eksporcie CSV.
+- Sekcja w README z omówieniem RODO/ePrivacy i źródłami.
+- Nadal bez zewnętrznych zależności i bez CDN.
+
 ## 1.1.0
 
 - Nowa wbudowana captcha obrazkowa (GD): zniekształcone znaki, szum, linie i łuki.

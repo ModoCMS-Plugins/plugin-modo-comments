@@ -170,6 +170,68 @@ Most important options:
 | Notifications | Notify about replies | yes |
 | Privacy | IP storage | hash |
 | Privacy | Retention | 90 days |
+| Privacy | Require policy acceptance | no |
+| Privacy | Policy URL | empty |
+| Privacy | Policy version | empty |
+
+---
+
+## 3a. Privacy policy acceptance (GDPR)
+
+This is **not legal advice**. Consult a lawyer before deployment.
+
+### Is a “privacy policy checkbox” always required?
+
+There is no single EU rule that always requires ticking “I accept the privacy
+policy” to post a comment. The key points are:
+
+- **Information obligation** — Articles 12–14 GDPR: the controller must clearly
+  explain what data is collected, for what purpose, on which legal basis, how
+  long it is kept and what rights the person has.
+- **Legal basis** — Article 6 GDPR. Comments often rely on:
+  - **legitimate interest** (Art. 6(1)(f)) — information and the right to object
+    (Art. 21) are required; a checkbox does not have to block the comment,
+  - **consent** (Art. 6(1)(a)) — consent must be freely given, specific,
+    informed and unambiguous (Art. 4(11) and Art. 7 GDPR); pre-ticked boxes are
+    invalid.
+- **ePrivacy / cookies** — Article 5(3) of Directive 2002/58/EC: consent is
+  required for storing/accessing information on terminal equipment unless it is
+  strictly necessary for the service. This covers e.g. a “remember me” cookie.
+  Session/CSRF cookies are usually strictly necessary and exempt.
+
+The plugin gives you an **option**, not an automatic obligation. Enable it only
+if your privacy policy or legal basis requires it.
+
+### What the option does
+
+With **Require privacy policy acceptance before commenting** enabled:
+
+- the form shows a checkbox with a link to the policy,
+- comments cannot be submitted without it (server-side validation),
+- each comment stores `privacy_accepted`, `privacy_version` and
+  `privacy_accepted_at`,
+- the data is visible in the moderation panel and CSV export.
+
+Settings: **Plugins → Comments → Settings → Privacy** — policy URL, version
+(e.g. `2026-12-11`), optional custom label (`{policy}` placeholder).
+
+### Important
+
+- A privacy-policy checkbox does not replace the privacy information itself.
+- Do not bundle comment consent with newsletter or marketing consent.
+- Consider separate consent for the “remember me” cookie, Gravatar and external
+  captchas (hCaptcha / reCAPTCHA / Turnstile), as they may involve device access
+  or data sent to a third party.
+- The built-in image captcha runs locally and does not require consent for a
+  third-party cookie.
+
+Sources:
+
+- [GDPR — EUR-Lex](https://eur-lex.europa.eu/eli/reg/2016/679/oj)
+- [EDPB Guidelines 05/2020 — consent](https://www.edpb.europa.eu/documents/guideline/guidelines-052020-on-consent-under-regulation-2016679_en)
+- [EDPB Guidelines 1/2024 — legitimate interest](https://www.edpb.europa.eu/system/files/2024-10/edpb_guidelines_202401_legitimateinterest_en.pdf)
+- [EDPB Guidelines 2/2023 — Art. 5(3) ePrivacy](https://www.edpb.europa.eu/documents/guideline/guidelines-22023-on-technical-scope-of-art-53-of-eprivacy-directive_en)
+- [European Commission — legal grounds for processing](https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/legal-grounds-processing-data_en)
 
 ---
 

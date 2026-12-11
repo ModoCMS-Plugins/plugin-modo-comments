@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Modo Comments
  * Description: Kompletny system komentarzy dla Modo CMS: komentarze gości i zalogowanych, odpowiedzi, moderacja, captcha, powiadomienia e-mail i narzędzia prywatności.
- * Version: 1.1.0
+ * Version: 1.2.0
  * Author: multicolor-rgb
  * Author URI: https://ko-fi.com/multicolorplugins
  * Plugin URI: https://github.com/ModoCMS-Plugins/plugin-modo-comments
@@ -14,7 +14,7 @@
 declare(strict_types=1);
 
 if (!defined('MODO_COMMENTS_VERSION')) {
-    define('MODO_COMMENTS_VERSION', '1.1.0');
+    define('MODO_COMMENTS_VERSION', '1.2.0');
     define('MODO_COMMENTS_ID', 'modo-comments');
     define('MODO_COMMENTS_DIR', __DIR__);
 }
@@ -217,6 +217,9 @@ if (!class_exists('ModoComments_Repo')) {
                     user_agent TEXT,
                     spam_reason TEXT,
                     reported INTEGER NOT NULL DEFAULT 0,
+                    privacy_accepted INTEGER NOT NULL DEFAULT 0,
+                    privacy_version TEXT,
+                    privacy_accepted_at DATETIME,
                     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
                     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
                     approved_at DATETIME,
@@ -259,6 +262,9 @@ if (!class_exists('ModoComments_Repo')) {
                     'user_agent'  => 'TEXT',
                     'approved_at' => 'DATETIME',
                     'approved_by' => 'INTEGER',
+                    'privacy_accepted' => 'INTEGER NOT NULL DEFAULT 0',
+                    'privacy_version' => 'TEXT',
+                    'privacy_accepted_at' => 'DATETIME',
                 ];
 
                 foreach ($additions as $name => $definition) {
@@ -343,11 +349,13 @@ if (!class_exists('ModoComments_Repo')) {
                     INSERT INTO modo_comments
                         (page_id, parent_id, depth, user_id, author_name, author_email, author_url,
                          content, status, notify, ip_hash, ip_address, user_agent, spam_reason,
-                         reported, approved_at, approved_by)
+                         reported, privacy_accepted, privacy_version, privacy_accepted_at,
+                         approved_at, approved_by)
                     VALUES
                         (:page_id, :parent_id, :depth, :user_id, :author_name, :author_email, :author_url,
                          :content, :status, :notify, :ip_hash, :ip_address, :user_agent, :spam_reason,
-                         :reported, :approved_at, :approved_by)
+                         :reported, :privacy_accepted, :privacy_version, :privacy_accepted_at,
+                         :approved_at, :approved_by)
                 ");
 
                 $approvedAt = $status === 'approved' ? date('Y-m-d H:i:s') : null;
@@ -372,6 +380,9 @@ if (!class_exists('ModoComments_Repo')) {
                     ':user_agent'   => (string)($data['user_agent'] ?? ''),
                     ':spam_reason'  => (string)($data['spam_reason'] ?? ''),
                     ':reported'     => !empty($data['reported']) ? 1 : 0,
+                    ':privacy_accepted' => !empty($data['privacy_accepted']) ? 1 : 0,
+                    ':privacy_version' => (string)($data['privacy_version'] ?? ''),
+                    ':privacy_accepted_at' => !empty($data['privacy_accepted']) ? date('Y-m-d H:i:s') : null,
                     ':approved_at'  => $approvedAt,
                     ':approved_by'  => $approvedBy,
                 ]);
@@ -393,7 +404,7 @@ if (!class_exists('ModoComments_Repo')) {
                 return false;
             }
 
-            $allowed = ['author_name', 'author_email', 'author_url', 'content', 'status', 'notify', 'spam_reason', 'reported'];
+            $allowed = ['author_name', 'author_email', 'author_url', 'content', 'status', 'notify', 'spam_reason', 'reported', 'privacy_accepted', 'privacy_version'];
             $sets = [];
             $params = [':id' => $id];
 
@@ -405,7 +416,7 @@ if (!class_exists('ModoComments_Repo')) {
                 $value = $data[$field];
                 if ($field === 'status') {
                     $value = in_array((string)$value, self::STATUSES, true) ? (string)$value : 'pending';
-                } elseif (in_array($field, ['notify', 'reported'], true)) {
+                } elseif (in_array($field, ['notify', 'reported', 'privacy_accepted'], true)) {
                     $value = !empty($value) ? 1 : 0;
                 } else {
                     $value = (string)$value;
@@ -1993,6 +2004,8 @@ if (!class_exists('ModoComments_Frontend')) {
                 : substr($content, 0, $maxLength);
 
             $errors = [];
+            $privacyRequired = ModoComments::bool('privacy_enabled');
+            $privacyAccepted = !empty($_POST['privacy_accept']);
 
             if (!$user && ModoComments::bool('require_login')) {
                 $errors['_form'] = ModoComments::t('You must be logged in to comment.');
@@ -2025,6 +2038,10 @@ if (!class_exists('ModoComments_Frontend')) {
                 $errors['content'] = ModoComments::t('The comment is too long.');
             } elseif (mb_strlen($content) < $minLength) {
                 $errors['content'] = ModoComments::t('The comment is too short.');
+            }
+
+            if ($privacyRequired && !$privacyAccepted) {
+                $errors['privacy'] = ModoComments::t('You must accept the Privacy Policy before commenting.');
             }
 
             if ($errors !== []) {
@@ -2089,6 +2106,8 @@ if (!class_exists('ModoComments_Frontend')) {
                 'ip_address'   => $ipAddress,
                 'user_agent'   => substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 190),
                 'spam_reason'  => $flags['reason'],
+                'privacy_accepted' => $privacyAccepted,
+                'privacy_version' => $privacyAccepted ? trim(ModoComments::opt('privacy_version')) : '',
                 'approved_by'  => $status === 'approved' && $user ? (int)($user['id'] ?? 0) : null,
             ]);
 
@@ -2424,6 +2443,7 @@ if (!class_exists('ModoComments_Frontend')) {
                 'content'  => (string)($old['content'] ?? ''),
                 'notify'   => !empty($old['notify']) || (!isset($old['notify']) && !empty($cookie['notify'])),
                 'remember' => !empty($old['remember']) || !empty($cookie['remember']),
+                'privacy'  => !empty($old['privacy']),
             ];
 
             $ts = time();
@@ -2449,6 +2469,9 @@ if (!class_exists('ModoComments_Frontend')) {
                 'allow_notify'  => ModoComments::bool('allow_notify'),
                 'allow_remember'=> ModoComments::bool('allow_remember'),
                 'require_name_email' => ModoComments::bool('require_name_email'),
+                'privacy_enabled' => ModoComments::bool('privacy_enabled'),
+                'privacy_url'     => ModoComments::opt('privacy_url'),
+                'privacy_label'   => ModoComments::opt('privacy_label'),
                 'captcha'       => $canComment && !$user ? ModoComments_Spam::render($pageId, $ts) : '',
                 'parent'        => $parent && (int)($parent['id'] ?? 0) > 0 ? ModoComments_Repo::find((int)$parent['id']) : null,
                 'max_depth'     => $maxDepth,
@@ -2662,6 +2685,7 @@ if (!class_exists('ModoComments_Frontend')) {
                 'content'   => trim((string)($_POST['content'] ?? '')),
                 'notify'    => !empty($_POST['notify']),
                 'remember'  => !empty($_POST['remember']),
+                'privacy'   => !empty($_POST['privacy_accept']),
                 'parent_id' => (int)($_POST['parent_id'] ?? 0),
             ];
         }
@@ -2984,6 +3008,32 @@ if (!class_exists('ModoComments_Frontend')) {
                         <input type="checkbox" name="remember" value="1"<?= !empty($form['values']['remember']) ? ' checked' : '' ?>>
                         <span><?= $esc($t('Remember my details')) ?></span>
                     </label>
+                <?php endif; ?>
+
+                <?php if (!empty($form['privacy_enabled'])): ?>
+                    <?php
+                    $privacyTemplate = trim((string)($form['privacy_label'] ?? ''));
+                    if ($privacyTemplate === '') {
+                        $privacyTemplate = $t('I have read the {policy} and accept the processing of my data for the purpose of publishing this comment.');
+                    }
+
+                    $privacyLink = $t('Privacy Policy');
+                    if (trim((string)($form['privacy_url'] ?? '')) !== '') {
+                        $privacyLink = '<a href="' . $esc((string)$form['privacy_url']) . '" target="_blank" rel="noopener noreferrer">' . $esc($t('Privacy Policy')) . '</a>';
+                    }
+
+                    $privacyLabelHtml = str_replace('{policy}', $privacyLink, $esc($privacyTemplate));
+                    if (!str_contains($privacyTemplate, '{policy}')) {
+                        $privacyLabelHtml .= ' ' . $privacyLink;
+                    }
+                    ?>
+                    <label class="modo-comments__check modo-comments__check--privacy">
+                        <input type="checkbox" name="privacy_accept" value="1" required<?= !empty($form['values']['privacy']) ? ' checked' : '' ?>>
+                        <span><?= $privacyLabelHtml ?></span>
+                    </label>
+                    <?php if (isset($form['errors']['privacy'])): ?>
+                        <div class="modo-comments__error"><?= $esc((string)$form['errors']['privacy']) ?></div>
+                    <?php endif; ?>
                 <?php endif; ?>
 
                 <?= $form['captcha'] ?>
@@ -3546,6 +3596,7 @@ if (!class_exists('ModoComments_Admin')) {
         {
             $textKeys = [
                 'notify_email', 'from_email', 'blocked_words',
+                'privacy_url', 'privacy_label', 'privacy_version',
                 'hcaptcha_site', 'hcaptcha_secret',
                 'recaptcha_site', 'recaptcha_secret',
                 'turnstile_site', 'turnstile_secret',
@@ -3563,6 +3614,14 @@ if (!class_exists('ModoComments_Admin')) {
                     }
                 } elseif ($key === 'blocked_words') {
                     $value = trim(str_replace(["\r\n", "\r"], "\n", $value));
+                } elseif ($key === 'privacy_url') {
+                    $value = trim($value);
+                    if ($value !== ''
+                        && !filter_var($value, FILTER_VALIDATE_URL)
+                        && !str_starts_with($value, '/')
+                        && !str_starts_with($value, '#')) {
+                        $value = '';
+                    }
                 } else {
                     $value = trim($value);
                 }
@@ -3574,7 +3633,7 @@ if (!class_exists('ModoComments_Admin')) {
                 'enabled', 'allow_website', 'allow_notify', 'allow_replies', 'allow_remember',
                 'moderation', 'auto_approve_users', 'notify_admin', 'notify_commenter',
                 'notify_parent', 'reply_to_commenter', 'honeypot', 'gravatar',
-                'require_login', 'require_name_email',
+                'require_login', 'require_name_email', 'privacy_enabled',
             ];
             foreach ($boolKeys as $key) {
                 ModoComments::setOption($key, isset($post['mcmt_' . $key]) ? '1' : '0');
@@ -3833,6 +3892,10 @@ if (!class_exists('ModoComments_Admin')) {
                 && trim((string)($s['notify_email'] ?? '')) === ''
                 && $adminEmail === '') {
                 $warnings[] = ModoComments::t('E-mail notifications are enabled, but no recipient address is configured.');
+            }
+
+            if (($s['privacy_enabled'] ?? '0') === '1' && trim((string)($s['privacy_url'] ?? '')) === '') {
+                $warnings[] = ModoComments::t('Privacy policy acceptance is enabled, but no privacy policy URL is configured.');
             }
 
             $from = trim((string)($s['from_email'] ?? ''));
@@ -4144,7 +4207,7 @@ if (!class_exists('ModoComments_Admin')) {
             }
 
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['ID', 'Status', 'Author', 'E-mail', 'Website', 'Page', 'Comment', 'Created', 'Reported']);
+            fputcsv($out, ['ID', 'Status', 'Author', 'E-mail', 'Website', 'Page', 'Comment', 'Created', 'Reported', 'Privacy accepted', 'Privacy version', 'Privacy accepted at'], ',', '"', '\\');
 
             foreach ($rows as $row) {
                 $values = [
@@ -4157,8 +4220,11 @@ if (!class_exists('ModoComments_Admin')) {
                     (string)$row['content'],
                     (string)$row['created_at'],
                     !empty($row['reported']) ? '1' : '0',
+                    !empty($row['privacy_accepted']) ? '1' : '0',
+                    (string)($row['privacy_version'] ?? ''),
+                    (string)($row['privacy_accepted_at'] ?? ''),
                 ];
-                fputcsv($out, array_map([self::class, 'csvCell'], $values));
+                fputcsv($out, array_map([self::class, 'csvCell'], $values), ',', '"', '\\');
             }
 
             fclose($out);
@@ -4402,6 +4468,9 @@ if (!class_exists('ModoComments_Admin')) {
                             <?php if (!empty($comment['reported'])): ?>
                                 <span class="mcmt-badge mcmt-badge--reported"><?= $esc($t('Reported')) ?></span>
                             <?php endif; ?>
+                            <?php if (!empty($comment['privacy_accepted'])): ?>
+                                <span class="mcmt-badge mcmt-badge--privacy"><?= $esc($t('Privacy accepted')) ?></span>
+                            <?php endif; ?>
                             <?php if (!empty($comment['spam_reason'])): ?>
                                 <span class="mcmt-sub"><?= $esc(sprintf($t('Spam reason: %s'), (string)$comment['spam_reason'])) ?></span>
                             <?php endif; ?>
@@ -4580,6 +4649,16 @@ if (!class_exists('ModoComments_Admin')) {
                 <?php endif; ?>
                 <dt><?= $esc($t('Reported')) ?></dt>
                 <dd><?= !empty($comment['reported']) ? $esc($t('Yes')) : $esc($t('No')) ?></dd>
+                <dt><?= $esc($t('Privacy accepted')) ?></dt>
+                <dd><?= !empty($comment['privacy_accepted']) ? $esc($t('Yes')) : $esc($t('No')) ?></dd>
+                <?php if (!empty($comment['privacy_version'])): ?>
+                    <dt><?= $esc($t('Privacy version')) ?></dt>
+                    <dd><?= $esc((string)$comment['privacy_version']) ?></dd>
+                <?php endif; ?>
+                <?php if (!empty($comment['privacy_accepted_at'])): ?>
+                    <dt><?= $esc($t('Privacy accepted at')) ?></dt>
+                    <dd><?= $esc(date('d.m.Y H:i', strtotime((string)$comment['privacy_accepted_at']) ?: time())) ?></dd>
+                <?php endif; ?>
                 <?php if (!empty($comment['spam_reason'])): ?>
                     <dt><?= $esc($t('Spam reason')) ?></dt>
                     <dd><?= $esc((string)$comment['spam_reason']) ?></dd>
@@ -4973,6 +5052,33 @@ if (!class_exists('ModoComments_Admin')) {
     <section class="mcmt-card">
         <h2 class="mcmt-card__title"><?= $esc($t('Privacy')) ?></h2>
 
+        <label class="mcmt-check mcmt-check--strong">
+            <input type="checkbox" name="mcmt_privacy_enabled" value="1"<?= $checked('privacy_enabled') ?>>
+            <span><?= $esc($t('Require privacy policy acceptance before commenting')) ?></span>
+        </label>
+
+        <div class="mcmt-form-grid">
+            <label class="mcmt-field">
+                <span><?= $esc($t('Privacy policy URL')) ?></span>
+                <input type="text" name="mcmt_privacy_url" value="<?= $esc($val('privacy_url')) ?>" placeholder="/privacy lub https://example.com/privacy">
+            </label>
+            <label class="mcmt-field">
+                <span><?= $esc($t('Privacy policy version')) ?></span>
+                <input type="text" name="mcmt_privacy_version" value="<?= $esc($val('privacy_version')) ?>" placeholder="2026-12-11 / v2">
+                <small><?= $esc($t('Stored with each comment for audit purposes.')) ?></small>
+            </label>
+        </div>
+
+        <label class="mcmt-field">
+            <span><?= $esc($t('Privacy policy label')) ?></span>
+            <textarea name="mcmt_privacy_label" rows="2" placeholder="<?= $esc($t('I have read the {policy} and accept the processing of my data for the purpose of publishing this comment.')) ?>"><?= $esc($val('privacy_label')) ?></textarea>
+            <small><?= $esc($t('Use {policy} where the link to the privacy policy should appear. Leave empty for the default text.')) ?></small>
+        </label>
+
+        <p class="mcmt-muted">
+            <?= $esc($t('The GDPR requires clear privacy information. A consent checkbox is only one possible legal basis; decide with your lawyer whether consent or legitimate interest applies to your comments.')) ?>
+        </p>
+
         <div class="mcmt-form-grid">
             <label class="mcmt-field">
                 <span><?= $esc($t('IP address storage')) ?></span>
@@ -5067,7 +5173,7 @@ if (!class_exists('ModoComments')) {
 
     final class ModoComments
     {
-        public const VERSION = '1.1.0';
+        public const VERSION = '1.2.0';
         public const ID = 'modo-comments';
         public const PREFIX = 'mcmt_';
         public const REPO_URL = 'https://github.com/ModoCMS-Plugins/plugin-modo-comments';
@@ -5122,6 +5228,10 @@ if (!class_exists('ModoComments')) {
             'ip_mode'            => 'hash',
             'retention_days'     => '90',
             'gravatar'           => '0',
+            'privacy_enabled'    => '0',
+            'privacy_url'        => '',
+            'privacy_label'      => '',
+            'privacy_version'    => '',
             'secret'             => '',
             'asset_version'      => '',
             'last_cleanup'       => '',

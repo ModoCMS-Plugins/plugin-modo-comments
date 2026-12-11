@@ -1,15 +1,15 @@
 {
   "id": "modo-comments",
   "name": "Modo Comments",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": "multicolor-rgb",
   "author_url": "https://ko-fi.com/multicolorplugins",
   "plugin_url": "https://github.com/ModoCMS-Plugins/plugin-modo-comments",
   "donate_url": "https://ko-fi.com/multicolorplugins",
   "entry": "modo-comments.php",
   "license": "MIT",
-  "description": "Komentarze do wpisów i stron: odpowiedzi w wątkach, moderacja, bezpieczna wbudowana captcha (obraz + fallback), powiadomienia e-mail, antyspam i narzędzia prywatności.",
-  "description_en": "Comments for posts and pages: threaded replies, moderation, a secure built-in captcha (image + fallback), e-mail notifications, anti-spam and privacy tools.",
+  "description": "Komentarze do wpisów i stron: odpowiedzi w wątkach, moderacja, bezpieczna wbudowana captcha (obraz + fallback), opcjonalna akceptacja polityki prywatności, powiadomienia e-mail, antyspam i narzędzia prywatności.",
+  "description_en": "Comments for posts and pages: threaded replies, moderation, a secure built-in captcha (image + fallback), optional privacy policy acceptance, e-mail notifications, anti-spam and privacy tools.",
   "languages": ["pl", "en"],
   "tags": ["comments", "moderation", "captcha", "spam", "discussion"],
   "requires": {

@@ -312,6 +312,12 @@
     margin-left: 4px;
 }
 
+.mcmt-badge--privacy {
+    background: rgba(59, 130, 246, 0.14);
+    color: #1d4ed8;
+    margin-left: 4px;
+}
+
 .mcmt-badge--user {
     background: rgba(59, 130, 246, 0.16);
     color: #1d4ed8;

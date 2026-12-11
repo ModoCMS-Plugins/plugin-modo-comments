@@ -333,6 +333,17 @@ a.modo-comments__author:hover {
     accent-color: var(--mcmt-accent);
 }
 
+.modo-comments__check--privacy {
+    margin-top: 0.5rem;
+    padding-top: 0.65rem;
+    border-top: 1px solid var(--mcmt-border);
+}
+
+.modo-comments__check--privacy a {
+    color: var(--mcmt-accent);
+    text-decoration: underline;
+}
+
 .modo-comments__signed-in {
     margin: 0 0 1rem;
     font-size: 0.9rem;

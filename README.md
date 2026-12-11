@@ -176,6 +176,69 @@ Najważniejsze opcje:
 | Notifications | Powiadom o odpowiedziach | tak |
 | Privacy | Przechowywanie IP | hash |
 | Privacy | Retencja | 90 dni |
+| Privacy | Wymagaj akceptacji polityki | nie |
+| Privacy | Adres polityki | pusty |
+| Privacy | Wersja polityki | pusta |
+
+---
+
+## 3a. Polityka prywatności i zgoda (RODO)
+
+To **nie jest porada prawna**. Przy wdrożeniu skonsultuj się z prawnikiem.
+
+### Czy „checkbox akceptacji polityki prywatności” jest obowiązkowy?
+
+Nie ma jednego unijnego przepisu, który zawsze wymaga zaznaczenia „akceptuję
+politykę prywatności” przy komentowaniu. Kluczowe są:
+
+- **Obowiązek informacyjny** — art. 12–14 RODO: administrator musi jasno
+  poinformować, jakie dane zbiera, w jakim celu, na jakiej podstawie prawnej,
+  jak długo je przechowuje i jakie prawa przysługują osobie.
+- **Podstawa prawna** — art. 6 RODO. Dla komentarzy często stosuje się:
+  - **uzasadniony interes** (art. 6 ust. 1 lit. f) — wtedy potrzebna jest
+    informacja i możliwość wniesienia sprzeciwu (art. 21), a checkbox nie musi
+    być warunkiem wysłania komentarza,
+  - **zgodę** (art. 6 ust. 1 lit. a) — wtedy zgoda musi być dobrowolna,
+    konkretna, świadoma i jednoznaczna (art. 4 pkt 11 i art. 7 RODO), a checkbox
+    nie może być zaznaczony z góry.
+- **ePrivacy / cookies** — art. 5 ust. 3 dyrektywy 2002/58/WE: zgoda jest
+  wymagana m.in. na zapisywanie informacji w przeglądarce, jeśli nie jest to
+  ściśle konieczne do świadczenia usługi. Dotyczy to np. cookie „zapamiętaj
+  moje dane”. Sesja/CSRF są zwykle niezbędne, więc są wyłączone z wymogu zgody.
+
+Wtyczka daje **opcję**, a nie automatyczny obowiązek. Włącz ją, jeśli Twoja
+polityka prywatności lub podstawa prawna tego wymaga.
+
+### Co robi ta opcja
+
+Po włączeniu **Require privacy policy acceptance before commenting**:
+
+- w formularzu pojawia się checkbox z linkiem do polityki,
+- bez zaznaczenia komentarz nie zostanie wysłany (walidacja serwerowa),
+- przy komentarzu zapisywane są: `privacy_accepted`, `privacy_version`,
+  `privacy_accepted_at`,
+- dane widać w panelu moderacji i w eksporcie CSV.
+
+Ustawienia: **Plugins → Comments → Settings → Privacy** — adres polityki,
+wersja (np. `2026-12-11`), własna etykieta (placeholder `{policy}`).
+
+### Ważne
+
+- Sama „akceptacja polityki” nie zastępuje informacji o przetwarzaniu.
+- Nie łącz zgody na komentarz z zgodą na newsletter lub marketing.
+- Osobno rozważ zgodę na cookie „zapamiętaj mnie”, Gravatar oraz zewnętrzne
+  captche (hCaptcha / reCAPTCHA / Turnstile), bo mogą wiązać się z dostępem do
+  urządzenia lub danymi przekazywanymi do dostawcy.
+- Wbudowana captcha obrazkowa działa lokalnie i nie wymaga zgody na cookie
+  podmiotu trzeciego.
+
+Źródła:
+
+- [RODO — EUR-Lex](https://eur-lex.europa.eu/eli/reg/2016/679/oj)
+- [EDPB Guidelines 05/2020 — zgoda](https://www.edpb.europa.eu/documents/guideline/guidelines-052020-on-consent-under-regulation-2016679_en)
+- [EDPB Guidelines 1/2024 — uzasadniony interes](https://www.edpb.europa.eu/system/files/2024-10/edpb_guidelines_202401_legitimateinterest_en.pdf)
+- [EDPB Guidelines 2/2023 — art. 5(3) ePrivacy](https://www.edpb.europa.eu/documents/guideline/guidelines-22023-on-technical-scope-of-art-53-of-eprivacy-directive_en)
+- [KE — podstawy prawne przetwarzania](https://commission.europa.eu/law/law-topic/data-protection/information-business-and-organisations/legal-grounds-processing-data_en)
 
 ---
 
