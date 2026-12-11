@@ -116,6 +116,9 @@ extensions. The `data/` directory must be writable by PHP.
   - Cloudflare Turnstile,
   - `auto` mode: first configured provider, otherwise the built-in captcha (image, or math without GD).
 
+> The image captcha is visual. If accessibility matters more than the extra
+> protection, choose **Math question** as the built-in captcha style.
+
 ### E-mail notifications
 
 All messages go through `Core\Mailer`, so they use the global SMTP/PHP `mail()`

@@ -122,6 +122,9 @@ Katalog `data/` musi być zapisywalny przez PHP.
   - tryb `auto`: pierwszy skonfigurowany dostawca, w razie braku — pytanie
     wbudowana captcha (obraz, a bez GD pytanie matematyczne).
 
+> Captcha obrazkowa jest wizualna. Jeśli ważniejsza jest dostępność, wybierz
+> **Pytanie matematyczne** jako styl wbudowanej captchy.
+
 ### Powiadomienia e-mail
 
 Wszystkie wiadomości przechodzą przez `Core\Mailer`, więc używają globalnej
