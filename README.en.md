@@ -110,11 +110,11 @@ extensions. The `data/` directory must be writable by PHP.
 - blocked words list,
 - optional moderation of all new comments,
 - captcha:
-  - built-in arithmetic question (always available fallback),
+  - built-in image captcha (GD) with a math fallback,
   - hCaptcha,
   - Google reCAPTCHA v2/v3,
   - Cloudflare Turnstile,
-  - `auto` mode: first configured provider, otherwise the built-in question.
+  - `auto` mode: first configured provider, otherwise the built-in captcha (image, or math without GD).
 
 ### E-mail notifications
 
@@ -156,6 +156,9 @@ Most important options:
 | Moderation | Hold new comments | yes |
 | Moderation | Auto-approve logged-in users | yes |
 | Captcha | Mode | auto |
+| Captcha | Built-in style | auto (image when GD is available) |
+| Captcha | Code length | 5 |
+| Captcha | Validity | 900 s |
 | Captcha | Honeypot | yes |
 | Captcha | Minimum submit time | 3 s |
 | Captcha | Rate limit | 5 / 3600 s |
@@ -254,7 +257,7 @@ Custom extension hooks:
 
 **Captcha does not work**
 - in `auto` mode the plugin uses the first provider with complete keys,
-- without keys it falls back to the built-in question,
+- without keys it falls back to the built-in captcha (image or math question),
 - make sure the server can make outbound HTTPS requests.
 
 **No e-mails**

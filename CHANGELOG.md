@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.0
+
+- Nowa wbudowana captcha obrazkowa (GD): zniekształcone znaki, szum, linie i łuki.
+- Kod captchy jest przechowywany wyłącznie w sesji, token jest podpisany HMAC,
+  ważny 15 minut i jednorazowy.
+- Limit prób dla jednego wyzwania, odświeżanie captchy przez AJAX.
+- Fallback do pytania matematycznego, gdy GD nie jest dostępne.
+- Nowe ustawienia: styl wbudowanej captchy, długość kodu, ważność.
+- Nadal bez zewnętrznych zależności i bez CDN.
+
 ## 1.0.0
 
 - Pierwsze wydanie.

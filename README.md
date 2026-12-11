@@ -115,12 +115,12 @@ Katalog `data/` musi być zapisywalny przez PHP.
 - lista blokowanych słów,
 - opcjonalna moderacja wszystkich nowych komentarzy,
 - captcha:
-  - wbudowane pytanie matematyczne (zawsze dostępne jako fallback),
+  - wbudowana captcha obrazkowa (GD) z fallbackiem matematycznym,
   - hCaptcha,
   - Google reCAPTCHA v2/v3,
   - Cloudflare Turnstile,
   - tryb `auto`: pierwszy skonfigurowany dostawca, w razie braku — pytanie
-    wbudowane.
+    wbudowana captcha (obraz, a bez GD pytanie matematyczne).
 
 ### Powiadomienia e-mail
 
@@ -162,6 +162,9 @@ Najważniejsze opcje:
 | Moderation | Nowe komentarze do moderacji | tak |
 | Moderation | Auto-akceptacja zalogowanych | tak |
 | Captcha | Tryb | auto |
+| Captcha | Wbudowany styl | auto (obraz, gdy GD) |
+| Captcha | Długość kodu | 5 |
+| Captcha | Ważność | 900 s |
 | Captcha | Honeypot | tak |
 | Captcha | Minimalny czas wysyłki | 3 s |
 | Captcha | Limit komentarzy | 5 / 3600 s |
@@ -262,7 +265,7 @@ Własne hooki do rozbudowy:
 
 **Captcha nie działa**
 - w trybie `auto` wtyczka użyje pierwszego dostawcy z kompletnymi kluczami,
-- jeśli kluczy brak, wróci do wbudowanego pytania,
+- jeśli kluczy brak, wróci do wbudowanej captchy (obraz lub pytanie matematyczne),
 - sprawdź, czy serwer może wykonywać wychodzące połączenia HTTPS.
 
 **Brak e-maili**

@@ -94,6 +94,46 @@
             });
         });
 
+        var captchaRefresh = form.querySelector('[data-mcmt-captcha-refresh]');
+        if (captchaRefresh) {
+            captchaRefresh.addEventListener('click', function () {
+                var box = captchaRefresh.closest('[data-mcmt-captcha]');
+                var image = box ? box.querySelector('[data-mcmt-captcha-image]') : null;
+                var token = box ? box.querySelector('[name="modo_comment_own_token"]') : null;
+                var answer = box ? box.querySelector('[name="modo_comment_own_answer"]') : null;
+                var page = form.querySelector('[name="page_id"]');
+
+                if (!box || !image || !token || !answer) {
+                    return;
+                }
+
+                captchaRefresh.disabled = true;
+                var url = window.location.href.split('#')[0];
+                url += (url.indexOf('?') === -1 ? '?' : '&')
+                    + 'mcmt_captcha_ajax=1&page_id=' + encodeURIComponent(page ? page.value : '0');
+
+                fetch(url, {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin'
+                })
+                    .then(function (response) { return response.json(); })
+                    .then(function (data) {
+                        if (!data || !data.ok || !data.image || !data.token) {
+                            return;
+                        }
+                        image.src = data.image;
+                        token.value = data.token;
+                        answer.value = '';
+                        if (data.length) {
+                            answer.maxLength = parseInt(data.length, 10) || 6;
+                        }
+                        answer.focus();
+                    })
+                    .catch(function () { /* keep the current challenge */ })
+                    .finally(function () { captchaRefresh.disabled = false; });
+            });
+        }
+
         form.addEventListener('submit', function (event) {
             if (event.defaultPrevented) {
                 return;

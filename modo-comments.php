@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Modo Comments
  * Description: Kompletny system komentarzy dla Modo CMS: komentarze gości i zalogowanych, odpowiedzi, moderacja, captcha, powiadomienia e-mail i narzędzia prywatności.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Author: multicolor-rgb
  * Author URI: https://ko-fi.com/multicolorplugins
  * Plugin URI: https://github.com/ModoCMS-Plugins/plugin-modo-comments
@@ -14,7 +14,7 @@
 declare(strict_types=1);
 
 if (!defined('MODO_COMMENTS_VERSION')) {
-    define('MODO_COMMENTS_VERSION', '1.0.0');
+    define('MODO_COMMENTS_VERSION', '1.1.0');
     define('MODO_COMMENTS_ID', 'modo-comments');
     define('MODO_COMMENTS_DIR', __DIR__);
 }
@@ -1061,21 +1061,278 @@ if (!class_exists('ModoComments_Spam')) {
             }
 
             if ($mode === 'own') {
-                $a = random_int(1, 9);
-                $b = random_int(1, 9);
-                $sum = $a + $b;
-                $token = hash_hmac('sha256', 'own|' . $pageId . '|' . $sum . '|' . $ts, ModoComments::secret());
-
-                return '<div class="modo-comments__captcha modo-comments__captcha--own">'
-                    . '<label class="modo-comments__label" for="modo-comment-answer">'
-                    . htmlspecialchars(sprintf(ModoComments::t('What is %d + %d?'), $a, $b), ENT_QUOTES, 'UTF-8')
-                    . ' <span class="modo-comments__req">*</span></label>'
-                    . '<input type="hidden" name="modo_comment_own_token" value="' . $esc($token) . '">'
-                    . '<input class="modo-comments__input" id="modo-comment-answer" type="text" inputmode="numeric" autocomplete="off" name="modo_comment_own_answer" required>'
-                    . '</div>';
+                $data = self::renderOwnData($pageId, $ts);
+                return (string)($data['html'] ?? '');
             }
 
             return '';
+        }
+
+        /**
+         * Builds the built-in captcha. Image captcha is used when GD is
+         * available; otherwise the math question is a safe fallback.
+         *
+         * @return array{style:string,token?:string,image?:string,length?:int,html:string}
+         */
+        public static function renderOwnData(int $pageId, ?int $ts = null): array
+        {
+            $ts = $ts ?? time();
+
+            if (self::ownStyle() === 'image' && self::gdAvailable()) {
+                $length = max(4, min(6, ModoComments::int('own_length', 5)));
+                $code = self::randomCode($length);
+                $image = self::imageData($code);
+
+                if ($image !== null) {
+                    $nonce = bin2hex(random_bytes(16));
+                    $expires = time() + max(60, min(3600, ModoComments::int('own_ttl', 900)));
+                    self::storeCaptcha($nonce, $code, $pageId, $expires);
+                    $token = $nonce . '.' . $expires . '.' . self::captchaSignature($nonce, $pageId, $expires);
+                    $esc = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+
+                    $html = '<div class="modo-comments__captcha modo-comments__captcha--own modo-comments__captcha--image" data-mcmt-captcha>'
+                        . '<label class="modo-comments__label" for="modo-comment-answer">'
+                        . $esc(ModoComments::t('Type the characters from the image'))
+                        . ' <span class="modo-comments__req">*</span></label>'
+                        . '<div class="modo-comments__captcha-row">'
+                        . '<img class="modo-comments__captcha-image" data-mcmt-captcha-image src="' . $esc($image) . '" alt="' . $esc(ModoComments::t('Captcha image')) . '" width="220" height="70">'
+                        . '<button type="button" class="modo-comments__captcha-refresh" data-mcmt-captcha-refresh aria-label="' . $esc(ModoComments::t('Refresh captcha')) . '" title="' . $esc(ModoComments::t('Refresh captcha')) . '">&#8635;</button>'
+                        . '</div>'
+                        . '<input type="hidden" name="modo_comment_own_token" value="' . $esc($token) . '">'
+                        . '<input class="modo-comments__input" id="modo-comment-answer" type="text" name="modo_comment_own_answer" value="" maxlength="' . $length . '" autocomplete="off" autocapitalize="characters" spellcheck="false" required>'
+                        . '<div class="modo-comments__hint">' . $esc(ModoComments::t('Letters are not case-sensitive.')) . '</div>'
+                        . '</div>';
+
+                    return [
+                        'style'  => 'image',
+                        'token'  => $token,
+                        'image'  => $image,
+                        'length' => $length,
+                        'html'   => $html,
+                    ];
+                }
+            }
+
+            $a = random_int(1, 9);
+            $b = random_int(1, 9);
+            $sum = $a + $b;
+            $token = hash_hmac('sha256', 'own|' . $pageId . '|' . $sum . '|' . $ts, ModoComments::secret());
+            $esc = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+
+            $html = '<div class="modo-comments__captcha modo-comments__captcha--own">'
+                . '<label class="modo-comments__label" for="modo-comment-answer">'
+                . $esc(sprintf(ModoComments::t('What is %d + %d?'), $a, $b))
+                . ' <span class="modo-comments__req">*</span></label>'
+                . '<input type="hidden" name="modo_comment_own_token" value="' . $esc($token) . '">'
+                . '<input class="modo-comments__input" id="modo-comment-answer" type="text" inputmode="numeric" autocomplete="off" name="modo_comment_own_answer" required>'
+                . '</div>';
+
+            return [
+                'style' => 'math',
+                'html'  => $html,
+            ];
+        }
+
+        private static function ownStyle(): string
+        {
+            $style = ModoComments::opt('own_style', 'auto');
+            if ($style === 'image' || $style === 'auto') {
+                return self::gdAvailable() ? 'image' : 'math';
+            }
+            return 'math';
+        }
+
+        private static function gdAvailable(): bool
+        {
+            return extension_loaded('gd') && function_exists('imagecreatetruecolor') && function_exists('imagepng');
+        }
+
+        private static function randomCode(int $length): string
+        {
+            $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            $max = strlen($alphabet) - 1;
+            $code = '';
+            for ($i = 0; $i < $length; $i++) {
+                $code .= $alphabet[random_int(0, $max)];
+            }
+            return $code;
+        }
+
+        private static function captchaSignature(string $nonce, int $pageId, int $expires): string
+        {
+            return hash_hmac('sha256', 'own2|' . $nonce . '|' . $pageId . '|' . $expires, ModoComments::secret());
+        }
+
+        private static function storeCaptcha(string $nonce, string $code, int $pageId, int $expires): void
+        {
+            $store = $_SESSION['mcmt_captchas'] ?? [];
+            if (!is_array($store)) {
+                $store = [];
+            }
+
+            $now = time();
+            foreach ($store as $key => $entry) {
+                if (!is_array($entry) || (int)($entry['expires'] ?? 0) < $now) {
+                    unset($store[$key]);
+                }
+            }
+
+            $store[$nonce] = [
+                'code'     => strtoupper($code),
+                'page_id'  => $pageId,
+                'expires'  => $expires,
+                'created'  => $now,
+                'attempts' => 0,
+            ];
+
+            if (count($store) > 20) {
+                uasort($store, static fn(array $a, array $b): int => (int)($a['created'] ?? 0) <=> (int)($b['created'] ?? 0));
+                $store = array_slice($store, -20, null, true);
+            }
+
+            $_SESSION['mcmt_captchas'] = $store;
+        }
+
+        private static function imageData(string $code): ?string
+        {
+            if (!self::gdAvailable()) {
+                return null;
+            }
+
+            $width = 220;
+            $height = 70;
+            $image = imagecreatetruecolor($width, $height);
+            if ($image === false) {
+                return null;
+            }
+
+            $bg = imagecolorallocate($image, random_int(238, 255), random_int(238, 255), random_int(238, 255));
+            imagefilledrectangle($image, 0, 0, $width, $height, $bg);
+
+            for ($i = 0; $i < 7; $i++) {
+                $color = imagecolorallocate($image, random_int(130, 200), random_int(130, 200), random_int(130, 200));
+                imageline(
+                    $image,
+                    random_int(0, $width),
+                    random_int(0, $height),
+                    random_int(0, $width),
+                    random_int(0, $height),
+                    $color
+                );
+            }
+
+            for ($i = 0; $i < 220; $i++) {
+                $color = imagecolorallocate($image, random_int(120, 210), random_int(120, 210), random_int(120, 210));
+                imagesetpixel($image, random_int(0, $width - 1), random_int(0, $height - 1), $color);
+            }
+
+            $length = strlen($code);
+            $step = (int)floor(($width - 40) / max(1, $length));
+            $x = 20;
+            $font = 5;
+            $charWidth = imagefontwidth($font);
+            $charHeight = imagefontheight($font);
+
+            for ($i = 0; $i < $length; $i++) {
+                $color = imagecolorallocate($image, random_int(10, 85), random_int(10, 85), random_int(10, 85));
+                $y = (int)(($height - $charHeight) / 2) + random_int(-5, 5);
+                imagestring($image, $font, $x + random_int(-2, 2), $y, $code[$i], $color);
+                $x += $step;
+            }
+
+            for ($i = 0; $i < 4; $i++) {
+                $color = imagecolorallocate($image, random_int(110, 190), random_int(110, 190), random_int(110, 190));
+                imagearc(
+                    $image,
+                    random_int(-20, $width),
+                    random_int(-20, $height),
+                    random_int(30, 120),
+                    random_int(20, 80),
+                    random_int(0, 360),
+                    random_int(0, 360),
+                    $color
+                );
+            }
+
+            $border = imagecolorallocate($image, random_int(150, 210), random_int(150, 210), random_int(150, 210));
+            imagerectangle($image, 0, 0, $width - 1, $height - 1, $border);
+
+            ob_start();
+            imagepng($image, null, 6);
+            $png = (string)ob_get_clean();
+            // imagedestroy() is a no-op since PHP 8.0 and deprecated in 8.5.
+
+            if ($png === '') {
+                return null;
+            }
+
+            return 'data:image/png;base64,' . base64_encode($png);
+        }
+
+        private static function verifyOwn(int $pageId, int $ts): string
+        {
+            $token = trim((string)($_POST['modo_comment_own_token'] ?? ''));
+            $answer = trim((string)($_POST['modo_comment_own_answer'] ?? ''));
+            $generic = ModoComments::t('Captcha verification failed. Please try again.');
+
+            // Legacy math token (64 hex characters).
+            if (!str_contains($token, '.')) {
+                if ($answer === '' || !ctype_digit($answer)) {
+                    return $generic;
+                }
+
+                $expected = hash_hmac('sha256', 'own|' . $pageId . '|' . (int)$answer . '|' . $ts, ModoComments::secret());
+                return hash_equals($expected, $token) ? '' : $generic;
+            }
+
+            $parts = explode('.', $token);
+            if (count($parts) !== 3) {
+                return $generic;
+            }
+
+            [$nonce, $expiresRaw, $signature] = $parts;
+            $expires = (int)$expiresRaw;
+            if ($expires < time() || $nonce === '' || $signature === '') {
+                return $generic;
+            }
+
+            $expected = self::captchaSignature($nonce, $pageId, $expires);
+            if (!hash_equals($expected, $signature)) {
+                return $generic;
+            }
+
+            $store = $_SESSION['mcmt_captchas'] ?? [];
+            if (!is_array($store) || !isset($store[$nonce]) || !is_array($store[$nonce])) {
+                return $generic;
+            }
+
+            $entry = $store[$nonce];
+            if ((int)($entry['page_id'] ?? 0) !== $pageId || (int)($entry['expires'] ?? 0) !== $expires) {
+                return $generic;
+            }
+
+            if ((int)($entry['attempts'] ?? 0) >= 5) {
+                unset($store[$nonce]);
+                $_SESSION['mcmt_captchas'] = $store;
+                return $generic;
+            }
+
+            $normalized = strtoupper((string)preg_replace('/[^A-Z0-9]/', '', strtoupper($answer)));
+            $expectedCode = strtoupper((string)($entry['code'] ?? ''));
+
+            if ($normalized !== '' && $expectedCode !== '' && hash_equals($expectedCode, $normalized)) {
+                unset($store[$nonce]);
+                $_SESSION['mcmt_captchas'] = $store;
+                return '';
+            }
+
+            $store[$nonce]['attempts'] = (int)($entry['attempts'] ?? 0) + 1;
+            if ($store[$nonce]['attempts'] >= 5) {
+                unset($store[$nonce]);
+            }
+            $_SESSION['mcmt_captchas'] = $store;
+
+            return $generic;
         }
 
         private static function scriptHtml(string $provider): string
@@ -1128,17 +1385,7 @@ if (!class_exists('ModoComments_Spam')) {
             }
 
             if ($mode === 'own') {
-                $answer = trim((string)($_POST['modo_comment_own_answer'] ?? ''));
-                if ($answer === '' || !ctype_digit($answer)) {
-                    return ModoComments::t('Captcha verification failed. Please try again.');
-                }
-
-                $expected = hash_hmac('sha256', 'own|' . $pageId . '|' . (int)$answer . '|' . $ts, ModoComments::secret());
-                if (!hash_equals($expected, (string)($_POST['modo_comment_own_token'] ?? ''))) {
-                    return ModoComments::t('Captcha verification failed. Please try again.');
-                }
-
-                return '';
+                return self::verifyOwn($pageId, $ts);
             }
 
             $ip = class_exists('\Core\Security') ? \Core\Security::clientIp() : '';
@@ -1616,6 +1863,10 @@ if (!class_exists('ModoComments_Frontend')) {
 
         private static function handleEarlyRequests(): void
         {
+            if (isset($_GET['mcmt_captcha_ajax'])) {
+                self::captchaAjax();
+            }
+
             if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['modo_comment_submit'])) {
                 self::handleSubmission();
             }
@@ -1631,6 +1882,41 @@ if (!class_exists('ModoComments_Frontend')) {
             if (isset($_GET['modo_comment_report'], $_GET['token'])) {
                 self::handleReport();
             }
+        }
+
+        private static function captchaAjax(): void
+        {
+            header('Content-Type: application/json; charset=utf-8');
+            header('Cache-Control: no-store, private');
+            header('X-Content-Type-Options: nosniff');
+
+            $ip = class_exists('\Core\Security') ? \Core\Security::clientIp() : '';
+            if (class_exists('\Core\Security')
+                && !\Core\Security::rateLimit('mcmt:captcha:' . hash('sha256', $ip), 30, 3600)) {
+                http_response_code(429);
+                echo json_encode(['ok' => false, 'error' => 'rate_limited'], JSON_UNESCAPED_SLASHES);
+                exit;
+            }
+
+            $pageId = is_scalar($_GET['page_id'] ?? null) ? (int)$_GET['page_id'] : 0;
+            if (ModoComments_Spam::mode() !== 'own') {
+                echo json_encode(['ok' => false, 'error' => 'unavailable'], JSON_UNESCAPED_SLASHES);
+                exit;
+            }
+            $data = ModoComments_Spam::renderOwnData($pageId);
+
+            if (($data['style'] ?? '') !== 'image' || empty($data['image']) || empty($data['token'])) {
+                echo json_encode(['ok' => false, 'error' => 'unavailable'], JSON_UNESCAPED_SLASHES);
+                exit;
+            }
+
+            echo json_encode([
+                'ok'     => true,
+                'image'  => (string)$data['image'],
+                'token'  => (string)$data['token'],
+                'length' => (int)($data['length'] ?? 5),
+            ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            exit;
         }
 
         private static function handleSubmission(): void
@@ -3305,6 +3591,8 @@ if (!class_exists('ModoComments_Admin')) {
                 'rate_max'         => [1, 1000],
                 'rate_window'      => [60, 86400],
                 'retention_days'   => [1, 3650],
+                'own_length'       => [4, 6],
+                'own_ttl'          => [60, 3600],
             ];
             foreach ($intKeys as $key => [$min, $max]) {
                 if (!array_key_exists('mcmt_' . $key, $post)) {
@@ -3320,6 +3608,7 @@ if (!class_exists('ModoComments_Admin')) {
                 'order'             => ['asc', 'desc'],
                 'ip_mode'           => ['none', 'hash', 'full'],
                 'captcha_mode'      => ['auto', 'none', 'own', 'hcaptcha', 'recaptcha', 'turnstile'],
+                'own_style'         => ['auto', 'image', 'math'],
                 'recaptcha_version' => ['v2', 'v3'],
             ];
             foreach ($selects as $key => $allowed) {
@@ -3534,6 +3823,10 @@ if (!class_exists('ModoComments_Admin')) {
             }
             if ($mode === 'turnstile' && (trim((string)($s['turnstile_site'] ?? '')) === '' || trim((string)($s['turnstile_secret'] ?? '')) === '')) {
                 $warnings[] = ModoComments::t('Turnstile is selected, but the site key or secret key is missing.');
+            }
+
+            if (in_array((string)($s['own_style'] ?? 'auto'), ['auto', 'image'], true) && !extension_loaded('gd')) {
+                $warnings[] = ModoComments::t('GD is not available — the math question will be used.');
             }
 
             if (($s['notify_admin'] ?? '1') === '1'
@@ -4539,6 +4832,28 @@ if (!class_exists('ModoComments_Admin')) {
 
         <div class="mcmt-form-grid">
             <label class="mcmt-field">
+                <span><?= $esc($t('Built-in captcha style')) ?></span>
+                <select name="mcmt_own_style">
+                    <option value="auto"<?= $selected('own_style', 'auto') ?>><?= $esc($t('Automatic (image when GD is available)')) ?></option>
+                    <option value="image"<?= $selected('own_style', 'image') ?>><?= $esc($t('Image (characters)')) ?></option>
+                    <option value="math"<?= $selected('own_style', 'math') ?>><?= $esc($t('Math question')) ?></option>
+                </select>
+                <small><?= extension_loaded('gd') ? $esc($t('GD is available.')) : $esc($t('GD is not available — the math question will be used.')) ?></small>
+            </label>
+
+            <label class="mcmt-field">
+                <span><?= $esc($t('Captcha code length')) ?></span>
+                <input type="number" name="mcmt_own_length" min="4" max="6" value="<?= $esc($val('own_length', '5')) ?>">
+            </label>
+        </div>
+
+        <label class="mcmt-field mcmt-field--narrow">
+            <span><?= $esc($t('Captcha validity (seconds)')) ?></span>
+            <input type="number" name="mcmt_own_ttl" min="60" max="3600" value="<?= $esc($val('own_ttl', '900')) ?>">
+        </label>
+
+        <div class="mcmt-form-grid">
+            <label class="mcmt-field">
                 <span>hCaptcha <?= $esc($t('site key')) ?></span>
                 <input type="text" name="mcmt_hcaptcha_site" value="<?= $esc($val('hcaptcha_site')) ?>" autocomplete="off">
             </label>
@@ -4752,7 +5067,7 @@ if (!class_exists('ModoComments')) {
 
     final class ModoComments
     {
-        public const VERSION = '1.0.0';
+        public const VERSION = '1.1.0';
         public const ID = 'modo-comments';
         public const PREFIX = 'mcmt_';
         public const REPO_URL = 'https://github.com/ModoCMS-Plugins/plugin-modo-comments';
@@ -4789,6 +5104,9 @@ if (!class_exists('ModoComments')) {
             'blocked_words'      => '',
             'moderate_links'     => '2',
             'captcha_mode'       => 'auto',
+            'own_style'          => 'auto',
+            'own_length'         => '5',
+            'own_ttl'            => '900',
             'honeypot'           => '1',
             'min_seconds'        => '3',
             'rate_max'           => '5',

@@ -348,6 +348,50 @@ a.modo-comments__author:hover {
     max-width: 320px;
 }
 
+.modo-comments__captcha-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.5rem;
+}
+
+.modo-comments__captcha-image {
+    display: block;
+    width: 220px;
+    height: 70px;
+    max-width: 100%;
+    border: 1px solid var(--mcmt-border-strong);
+    border-radius: 8px;
+    background: #fff;
+}
+
+.modo-comments__captcha-refresh {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 1px solid var(--mcmt-border-strong);
+    border-radius: 8px;
+    background: var(--mcmt-surface);
+    color: inherit;
+    font: inherit;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.modo-comments__captcha-refresh:hover {
+    border-color: var(--mcmt-accent);
+    color: var(--mcmt-accent);
+}
+
+.modo-comments__captcha-refresh:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+
 .modo-comments__hp {
     position: absolute !important;
     left: -9999px !important;
